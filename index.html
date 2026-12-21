@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haritanı duvarında gör</title>
+<meta name="description" content="Işıltı Duvar Dekorasyon için ahşap dünya haritası deneme aracı. Ziyaretçi kendi duvarının fotoğrafını çeker ya da yükler, bir harita modeli ve ölçüsü seçer, haritayı sürükleyip büyütür, LED rengini dener ve sonucu kaydeder. Koyu ceviz zemin üzerinde altın vurgulu, sanal deneme (virtual try-on) tarzı bir sayfa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d1611;--panel:#2a2019;--line:#45362a;--ink:#f3e9dc;--mute:#bfae99;--gold:#e0b04f;--gold2:#f6d58a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:18px 16px 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand{font:22px/1 Marcellus,serif;color:var(--gold2);letter-spacing:.02em}
+h1{font:600 clamp(26px,5vw,40px)/1.05 Outfit,sans-serif;margin:0;flex-basis:100%}
+.sub{color:var(--mute);margin:4px 0 0;flex-basis:100%;max-width:62ch}
+main{max-width:1240px;margin:0 auto;padding:10px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+.stage{position:relative;background:#0f0b08;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:auto}
+.hint{position:absolute;left:10px;bottom:10px;right:10px;font-size:13px;color:#fff;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;pointer-events:none;transition:opacity .4s}
+.badge{position:absolute;right:10px;top:10px;font-size:13px;background:rgba(0,0,0,.6);color:var(--gold2);padding:5px 10px;border-radius:999px;pointer-events:none}
+aside{display:grid;gap:14px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{font:600 15px/1.2 Outfit,sans-serif;margin:0 0 10px;color:var(--gold2)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:500 15px Outfit,sans-serif;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#352820;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--gold);background:#4a3620;color:#fff}
+.primary{background:var(--gold);color:#22180e;border-color:var(--gold);font-weight:600}
+.models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.models button{flex-direction:column;padding:8px;gap:6px;font-size:14px}
+.models img{width:100%;height:64px;object-fit:contain}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid #fff3}
+input[type=range]{width:100%;accent-color:var(--gold);height:32px}
+input[type=number]{font:16px Outfit,sans-serif;width:90px;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:#1d1611;color:var(--ink)}
+label{font-size:14px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
+#calbar{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#result{position:fixed;inset:0;background:rgba(10,7,5,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;z-index:9}
+#result img{max-width:100%;max-height:75vh;border-radius:10px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="igb" style="display:none;background:#e0b04f;color:#22180e;padding:10px 16px;font-weight:500;text-align:center">En iyi deneyim için sağ üstteki ••• menüsünden "Tarayıcıda aç"ı seç.</div>
+<header>
+  <span class="brand">Işıltı Duvar Dekorasyon</span>
+  <h1>Haritanı duvarında gör</h1>
+  <p class="sub">Duvarının fotoğrafını çek, modeli seç, haritayı parmağınla yerleştir. Gerçek ölçüyü görmek için duvardaki bir kapıyı ya da A4 kağıdı ölçü olarak işaretle.</p>
+</header>
+<main>
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="badge" id="badge"></div>
+      <div class="hint" id="hint">Haritayı sürükle, iki parmakla büyüt ya da küçült</div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="btn primary" for="file">Duvarımın fotoğrafını çek / yükle</label>
+      <input id="file" type="file" accept="image/*" hidden>
+      <button id="save">Görüntüyü kaydet</button>
+      <a class="btn" href="ar.html">Kamerada canlı gör (AR)</a>
+    </div>
+    <p class="small">AR ile harita, telefon kamerasında duvarında gerçek boyutuyla belirir.</p>
+  </div>
+  <aside>
+    <section>
+      <h2>Model</h2>
+      <div class="models" id="models"></div>
+      <p class="small">Model görselleri gerçek müşteri fotoğraflarından alınmıştır.</p>
+    </section>
+    <section>
+      <h2>Ölçü (genişlik)</h2>
+      <div class="row" id="sizes"></div>
+      <p class="small" id="sizeNote"></p>
+    </section>
+    <section>
+      <h2>Gerçek ölçek</h2>
+      <button id="calBtn">Duvarda bir şeyi ölç</button>
+      <div id="calbar">
+        <label for="calLen">İki nokta arası</label>
+        <input id="calLen" type="number" min="5" max="1000" step="0.5" value="80"> <label for="calLen">cm</label>
+        <button data-cal="80">Kapı 80</button><button data-cal="29.7">A4 29,7</button>
+        <button id="calOk" class="primary">Tamam</button>
+      </div>
+      <p class="small" id="calNote">Fotoğraftaki kapı genişliği gibi bildiğin bir uzunluğun iki ucuna altın noktaları taşı. Harita o ölçüye göre gerçek boyutunda görünür.</p>
+    </section>
+    <section>
+      <h2>LED arka ışık</h2>
+      <div class="row" id="leds"></div>
+      <label for="light" style="display:block;margin-top:10px">Oda ışığına uydur</label>
+      <input id="light" type="range" min="55" max="125" value="100">
+    </section>
+    <section>
+      <h2>Beğendin mi?</h2>
+      <p class="small" style="margin-top:0">Kaydettiğin görüntüyü bize Instagram'dan gönder, sana ölçü ve fiyat bilgisi verelim.</p>
+      <div class="cta" style="margin-top:10px"><a class="btn primary" href="https://www.instagram.com/isilti_duvar_dekorasyon/">@isilti_duvar_dekorasyon</a></div>
+    </section>
+  </aside>
+</main>
+<div id="result" role="dialog" aria-modal="true" aria-label="Kaydedilen görüntü">
+  <img id="resImg" alt="Haritanın duvardaki görünümü">
+  <p class="small" style="text-align:center">Telefonda resme basılı tut ve "Resmi kaydet"i seç. Bilgisayarda sağ tıklayıp kaydet.</p>
+  <button id="resClose" class="primary">Kapat</button>
+</div>
+<script>
+{
+const MODELS=[
+ {id:'ceviz',name:'Ceviz',aspect:0.6464},
+ {id:'dogal',name:'Doğal ahşap tonları',aspect:0.7156},
+ {id:'kirmizi-mix',name:'Kırmızı mix',aspect:0.6426},
+ {id:'mavi-sari-bordo',name:'Mavi-sarı-bordo',aspect:0.7048},
+ {id:'koyu-mix',name:'Koyu mix',aspect:0.6348},
+ {id:'koyu-mix-saatli',name:'Koyu mix + dünya saatleri',aspect:0.804}];
+const SIZES=[100,150,200,250];
+const LEDS=[{n:'Kapalı',c:null},{n:'Sıcak beyaz',c:'#ffc66b'},{n:'Mavi',c:'#3d6bff'},{n:'Yeşil',c:'#35ff6a'},{n:'Mor',c:'#b65cff'},{n:'Buz beyazı',c:'#d8ecff'}];
+const $=i=>document.getElementById(i);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const imgs={};
+const S={model:'koyu-mix',size:150,led:null,light:100,photo:null,pw:1600,ph:1000,cx:.5,cy:.42,wpx:0,pxPerCm:null,cal:null,calMode:false};
+// default wall: 1600px ~ 380 cm wide
+S.pxPerCmDefault=1600/380;
+
+function sampleWall(){
+  const c=document.createElement('canvas');c.width=1600;c.height=1000;const g=c.getContext('2d');
+  let gr=g.createLinearGradient(0,0,1600,0);gr.addColorStop(0,'#e9e3d9');gr.addColorStop(.5,'#f3eee6');gr.addColorStop(1,'#ddd6ca');
+  g.fillStyle=gr;g.fillRect(0,0,1600,1000);
+  let v=g.createRadialGradient(800,350,100,800,450,1000);v.addColorStop(0,'rgba(255,250,240,.35)');v.addColorStop(1,'rgba(60,40,20,.22)');g.fillStyle=v;g.fillRect(0,0,1600,1000);
+  g.fillStyle='#8a6a4d';g.fillRect(0,860,1600,140);
+  for(let i=0;i<12;i++){g.fillStyle=i%2?'rgba(0,0,0,.06)':'rgba(255,255,255,.04)';g.fillRect(i*140,860,140,140)}
+  g.fillStyle='#fbf8f2';g.fillRect(0,845,1600,18);
+  // sofa
+  g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(800,905,520,22,0,0,7);g.fill();
+  g.fillStyle='#5d6b63';rr(g,330,640,940,140,26);rr(g,290,700,120,190,24);rr(g,1190,700,120,190,24);
+  g.fillStyle='#6b7a71';rr(g,380,730,840,120,18);
+  g.fillStyle='#c9a46a';rr(g,430,660,150,95,16);g.fillStyle='#e7dccb';rr(g,1030,660,150,95,16);
+  g.fillStyle='#3b2e24';g.fillRect(360,885,16,22);g.fillRect(1224,885,16,22);
+  // plant
+  g.fillStyle='#b88d63';rr(g,1400,760,90,110,10);
+  g.strokeStyle='#4f6b45';g.lineWidth=10;g.lineCap='round';
+  [[-60,-300],[-20,-340],[30,-320],[70,-260],[-90,-220],[90,-180]].forEach(([dx,dy])=>{g.beginPath();g.moveTo(1445,765);g.quadraticCurveTo(1445+dx*.3,765+dy*.6,1445+dx,765+dy);g.stroke()});
+  return c;
+}
+function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+
+function ppc(){return S.pxPerCm||S.pxPerCmDefault}
+function curModel(){return MODELS.find(m=>m.id===S.model)}
+function setSize(cm){S.size=cm;S.wpx=cm*ppc();render();ui()}
+
+function fit(){
+  const maxH=Math.min(window.innerHeight*0.72,900);
+  const w=stage.clientWidth;let h=w*S.ph/S.pw;
+  const disp=h>maxH?maxH*S.pw/S.ph:w;
+  cv.style.width=disp+'px';cv.style.margin='0 auto';
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(disp*dpr);cv.height=Math.round(disp*dpr*S.ph/S.pw);
+  render();
+}
+function draw(g,W,H){
+  const k=W/S.pw;
+  g.clearRect(0,0,W,H);
+  g.drawImage(S.photo,0,0,W,H);
+  const im=imgs[S.model];if(!im||!im.complete)return;
+  const m=curModel(),w=S.wpx*k,h=w*m.aspect,x=S.cx*W-w/2,y=S.cy*H-h/2;
+  const f=S.light/100;
+  g.save();
+  if(S.led){
+    g.shadowColor=S.led;g.globalAlpha=.9;
+    [w*.045,w*.025,w*.012].forEach(b=>{g.shadowBlur=b;g.drawImage(im,x,y,w,h)});
+    g.globalAlpha=1;
+  }
+  g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=Math.max(2,w*.006);g.shadowOffsetX=w*.003;g.shadowOffsetY=w*.006;
+  g.filter=f!==1?`brightness(${f})`:'none';
+  if(S.led)g.filter=`brightness(${f*.92})`;
+  g.drawImage(im,x,y,w,h);
+  g.restore();
+  return{x,y,w,h};
+}
+function render(){
+  if(!S.photo)return;
+  draw(ctx,cv.width,cv.height);
+  const k=cv.width/S.pw;
+  if(S.calMode&&S.cal){
+    const[a,b]=S.cal;ctx.save();ctx.strokeStyle='#f6d58a';ctx.lineWidth=3*k*S.pw/1000;ctx.setLineDash([10,8]);
+    ctx.beginPath();ctx.moveTo(a.x*k,a.y*k);ctx.lineTo(b.x*k,b.y*k);ctx.stroke();ctx.setLineDash([]);
+    [a,b].forEach(p=>{ctx.fillStyle='#e0b04f';ctx.strokeStyle='#22180e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x*k,p.y*k,Math.max(12,cv.width*.018),0,7);ctx.fill();ctx.stroke()});
+    ctx.restore();
+  }
+  const cm=Math.round(S.wpx/ppc()),hcm=Math.round(cm*curModel().aspect);
+  $('badge').textContent=S.pxPerCm?`≈ ${cm} × ${hcm} cm`:`${S.size} cm model`;
+}
+function ui(){
+  const m=curModel();
+  $('models').innerHTML=MODELS.map(x=>`<button data-m="${x.id}" aria-pressed="${x.id===S.model}"><img src="maps/${x.id}.webp" alt="">${x.name}</button>`).join('');
+  $('sizes').innerHTML=SIZES.map(s=>`<button data-s="${s}" aria-pressed="${s===S.size}">${s} cm</button>`).join('');
+  $('sizeNote').textContent=`Seçili: yaklaşık ${S.size} × ${Math.round(S.size*m.aspect)} cm. ${S.pxPerCm?'Fotoğraftaki gerçek ölçeğe göre gösteriliyor.':'Gerçek boyut için aşağıdan ölçek ayarla.'}`;
+  $('leds').innerHTML=LEDS.map((l,i)=>`<button data-l="${i}" aria-pressed="${l.c===S.led}"><span class="dot" style="background:${l.c||'transparent'}"></span>${l.n}</button>`).join('');
+}
+function loadPhoto(src,isSample){
+  if(isSample){S.photo=src;S.pw=src.width;S.ph=src.height;S.pxPerCm=null;S.pxPerCmDefault=1600/380;S.cy=.4;}
+  S.cx=.5;S.wpx=S.size*ppc();fit();ui();
+}
+$('file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f);const im=new Image();
+  im.onload=()=>{
+    const s=Math.min(1,2400/Math.max(im.width,im.height));
+    const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    S.photo=c;S.pw=c.width;S.ph=c.height;S.pxPerCm=null;S.pxPerCmDefault=c.width/350;S.cy=.42;
+    loadPhoto(c,false);URL.revokeObjectURL(url);
+    $('hint').style.opacity=1;$('hint').textContent='Şimdi "Duvarda bir şeyi ölç" ile gerçek ölçeği ayarlayabilirsin';
+  };
+  im.src=url;
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){S.model=b.dataset.m;ui();render()}
+  else if(b.dataset.s)setSize(+b.dataset.s);
+  else if(b.dataset.l!=null){S.led=LEDS[+b.dataset.l].c;ui();render()}
+  else if(b.dataset.cal){$('calLen').value=b.dataset.cal}
+});
+$('light').addEventListener('input',e=>{S.light=+e.target.value;render()});
+$('calBtn').addEventListener('click',()=>{
+  S.calMode=true;S.cal=[{x:S.pw*.3,y:S.ph*.75},{x:S.pw*.5,y:S.ph*.75}];
+  $('calbar').style.display='flex';$('calBtn').style.display='none';
+  $('hint').style.opacity=1;$('hint').textContent='Altın noktaları bildiğin uzunluğun iki ucuna sürükle';render();
+});
+$('calOk').addEventListener('click',()=>{
+  const len=parseFloat($('calLen').value);const[a,b]=S.cal;const d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(len>0&&d>5){S.pxPerCm=d/len;S.wpx=S.size*S.pxPerCm}
+  S.calMode=false;$('calbar').style.display='none';$('calBtn').style.display='';$('calBtn').textContent='Ölçeği yeniden ayarla';
+  $('calNote').textContent=`Ölçek ayarlandı: ${len} cm. Harita artık seçtiğin ölçüde, gerçek boyutunda görünüyor.`;
+  $('hint').style.opacity=0;ui();render();
+});
+// pointer interaction
+const P=new Map();let drag=null,pinch=null;
+function toPhoto(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*S.pw,y:(e.clientY-r.top)/r.height*S.ph}}
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);P.set(e.pointerId,toPhoto(e));$('hint').style.opacity=0;
+  if(S.calMode){const p=toPhoto(e);const i=S.cal.map(c=>Math.hypot(c.x-p.x,c.y-p.y)).reduce((bi,d,i,a)=>d<a[bi]?i:bi,0);drag={cal:i};return}
+  if(P.size===1){const p=toPhoto(e);drag={dx:S.cx*S.pw-p.x,dy:S.cy*S.ph-p.y}}
+  else if(P.size===2){const[a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),w:S.wpx};drag=null}
+});
+cv.addEventListener('pointermove',e=>{
+  if(!P.has(e.pointerId))return;const p=toPhoto(e);P.set(e.pointerId,p);
+  if(drag&&drag.cal!=null){S.cal[drag.cal]=p;render();return}
+  if(pinch&&P.size>=2){const[a,b]=[...P.values()];S.wpx=Math.max(80,pinch.w*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);render()}
+  else if(drag){S.cx=(p.x+drag.dx)/S.pw;S.cy=(p.y+drag.dy)/S.ph;render()}
+});
+const up=e=>{P.delete(e.pointerId);if(P.size<2)pinch=null;if(P.size===0)drag=null;else if(P.size===1&&!S.calMode){const p=[...P.values()][0];drag={dx:S.cx*S.pw-p.x,dy:S.cy*S.ph-p.y}}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();S.wpx=Math.max(80,S.wpx*(e.deltaY<0?1.06:1/1.06));render()},{passive:false});
+$('save').addEventListener('click',()=>{
+  const c=document.createElement('canvas');c.width=S.pw;c.height=S.ph;const was=S.calMode;S.calMode=false;
+  draw(c.getContext('2d'),c.width,c.height);S.calMode=was;
+  const g=c.getContext('2d');g.font=`${Math.round(S.pw*.022)}px Marcellus, serif`;g.fillStyle='rgba(255,255,255,.85)';g.textAlign='right';
+  g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=6;g.fillText('Işıltı Duvar Dekorasyon · @isilti_duvar_dekorasyon',S.pw*.98,S.ph*.965);
+  c.toBlob(b=>{$('resImg').src=URL.createObjectURL(b);$('result').style.display='flex';$('resClose').focus()},'image/jpeg',.9);
+});
+$('resClose').addEventListener('click',()=>{$('result').style.display='none'});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('result').style.display='none'});
+new ResizeObserver(fit).observe(stage);
+MODELS.forEach(m=>{const im=new Image();im.onload=render;im.src=`maps/${m.id}.webp`;imgs[m.id]=im});
+loadPhoto(sampleWall(),true);
+if(/Instagram|FBAN|FBAV/i.test(navigator.userAgent))$('igb').style.display='block';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haritanı duvarında gör · Işıltı AR</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#1d1611;--panel:#2a2019;--line:#45362a;--ink:#f3e9dc;--mute:#bfae99;--gold:#e0b04f;--gold2:#f6d58a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+.brand{font:22px/1 Marcellus,serif;color:var(--gold2)}
+h1{font:600 clamp(26px,6vw,38px)/1.05 Outfit,sans-serif;margin:8px 0 6px}
+p{color:var(--mute);margin:0 0 14px}
+model-viewer{width:100%;height:52vh;min-height:320px;background:radial-gradient(#3a2d22,#18120d);border-radius:14px;--poster-color:transparent}
+.arbtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--gold);color:#22180e;border:0;border-radius:999px;padding:14px 22px;font:600 17px Outfit,sans-serif;min-height:48px;box-shadow:0 6px 20px #0008}
+h2{font:600 15px Outfit,sans-serif;color:var(--gold2);margin:18px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:500 15px Outfit,sans-serif;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#352820;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--gold);background:#4a3620;color:#fff}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#noar{display:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;color:var(--mute)}
+ol{color:var(--mute);padding-left:20px}
+a{color:var(--gold2)}
+</style>
+</head>
+<body>
+<div id="igb" style="display:none;background:#e0b04f;color:#22180e;padding:10px 16px;font-weight:500;text-align:center">Kamera için sağ üstteki ••• menüsünden "Tarayıcıda aç"ı seç (Instagram içinde AR çalışmayabilir).</div>
+<div class="wrap">
+  <p style="margin:0 0 8px"><a href="./">← Fotoğrafla dene</a></p>
+  <div class="brand">Işıltı Duvar Dekorasyon</div>
+  <h1>Haritanı duvarında gör</h1>
+  <p>Modeli ve ölçüyü seç, "Duvarımda gör"e bas, telefonunu duvara doğrult. Harita gerçek boyutunda duvarında belirir.</p>
+  <model-viewer id="mv" src="models/koyu-mix-150.glb" ios-src="models/koyu-mix-150.usdz" alt="Ahşap dünya haritası" ar ar-modes="webxr scene-viewer quick-look" ar-placement="wall" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="0.6" exposure="1.3" environment-image="neutral" camera-orbit="0deg 90deg auto">
+    <button slot="ar-button" class="arbtn">Duvarımda gör</button>
+  </model-viewer>
+  <div id="noar">Bu cihaz ya da tarayıcı canlı AR'ı desteklemiyor. Telefonda Chrome (Android) veya Safari (iPhone) ile aç.</div>
+  <h2>Model</h2>
+  <div class="row" id="models"></div>
+  <h2>Ölçü (genişlik)</h2>
+  <div class="row" id="sizes"></div>
+  <h2>Nasıl kullanılır</h2>
+  <ol>
+    <li>Odanı iyi aydınlat, telefonu duvardan 1-2 metre uzakta tut.</li>
+    <li>"Duvarımda gör"e bas ve telefonu yavaşça duvar boyunca gezdir.</li>
+    <li>Duvar algılanınca haritaya dokunup yerleştir, parmağınla kaydır.</li>
+    <li>Ekran görüntüsü alıp bize <a href="https://www.instagram.com/isilti_duvar_dekorasyon/">@isilti_duvar_dekorasyon</a> hesabından gönder.</li>
+  </ol>
+</div>
+<script>
+{
+const MODELS=[['ceviz','Ceviz'],['dogal','Doğal ahşap tonları'],['kirmizi-mix','Kırmızı mix'],['mavi-sari-bordo','Mavi-sarı-bordo'],['koyu-mix','Koyu mix'],['koyu-mix-saatli','Koyu mix + dünya saatleri']];
+const SIZES=[100,150,200,250];
+const S={m:'koyu-mix',s:150};
+const mv=document.getElementById('mv');
+function ui(){
+  document.getElementById('models').innerHTML=MODELS.map(([id,n])=>`<button data-m="${id}" aria-pressed="${id===S.m}">${n}</button>`).join('');
+  document.getElementById('sizes').innerHTML=SIZES.map(s=>`<button data-s="${s}" aria-pressed="${s===S.s}">${s} cm</button>`).join('');
+}
+function load(){mv.setAttribute('ios-src',`models/${S.m}-${S.s}.usdz`);mv.src=`models/${S.m}-${S.s}.glb`;ui()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){S.m=b.dataset.m;load()}else if(b.dataset.s){S.s=+b.dataset.s;load()}});
+mv.addEventListener('load',()=>{if(!mv.canActivateAR)document.getElementById('noar').style.display='block'});
+ui();
+if(/Instagram|FBAN|FBAV/i.test(navigator.userAgent))document.getElementById('igb').style.display='block';
+}
+</script>
+</body>
+</html>
