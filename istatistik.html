@@ -47,7 +47,7 @@ button{font:500 15px Outfit,sans-serif;min-height:44px;padding:10px 16px;border-
 </div>
 <script>
 const G='https://abacus.jasoncameron.dev/get/isilti-harita-v1/';
-const get=k=>fetch(G+k).then(r=>r.ok?r.json():{value:0}).then(j=>j.value||0).catch(()=>0);
+const get=k=>fetch(G+k,{cache:'no-store'}).then(r=>r.ok?r.json():{value:0}).then(j=>j.value||0).catch(()=>0);
 const MODELS=[['ceviz','Ceviz'],['dogal','Doğal ahşap tonları'],['kirmizi-mix','Kırmızı mix'],['mavi-sari-bordo','Mavi-sarı-bordo'],['koyu-mix','Koyu mix'],['koyu-mix-saatli','Koyu mix + saatli']];
 const LEDS=['Kapalı','Sıcak beyaz','Mavi','Yeşil','Mor','Buz beyazı'];
 const fmt=n=>n.toLocaleString('tr-TR');
