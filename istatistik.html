@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Site istatistikleri · Işıltı</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tema.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) var(--pat) repeat;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 50px}
+.brand{font:22px/1 Marcellus,serif;color:var(--gold2)}
+h1{font:600 clamp(26px,5vw,36px)/1.1 Outfit,sans-serif;margin:8px 0 4px}
+.sub{color:var(--mute);margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.tile,section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font:600 30px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.tile span{color:var(--mute);font-size:14px}
+section{margin-bottom:14px}
+h2{font:600 16px Outfit,sans-serif;color:var(--gold2);margin:0 0 10px}
+.bar{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--gold);min-width:2px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.days{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:18px}
+.days div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
+.days i{display:block;width:100%;background:var(--gold2);border-radius:5px 5px 0 0;min-height:2px}
+.days b{font-weight:500;color:var(--ink);font-size:12px}
+button{font:500 15px Outfit,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+.note{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Işıltı Duvar Dekorasyon</div>
+  <h1>Site istatistikleri</h1>
+  <p class="sub">"Haritanı duvarında gör" sayfasının ziyaretçi sayıları. <span id="upd"></span></p>
+  <div class="tiles" id="tiles"></div>
+  <section><h2>Son 14 gün · günlük ziyaret</h2><div class="days" id="days"></div></section>
+  <section><h2>Ziyaretçiler nereden geldi?</h2><div id="kaynak"></div></section>
+  <section><h2>Hangi cihazla girdiler?</h2><div id="cihaz"></div></section>
+  <section><h2>En çok denenen modeller</h2><div id="model"></div></section>
+  <section><h2>Denenen LED renkleri</h2><div id="led"></div></section>
+  <p><button id="yenile">Yenile</button></p>
+  <p class="note">Sayılar 21 Aralık 2026'dan itibaren tutuluyor. Kişisel bilgi veya çerez kaydedilmez, sadece sayı tutulur. "Tekil ziyaretçi": aynı telefon ya da bilgisayar bir kez sayılır.</p>
+</div>
+<script>
+const G='https://abacus.jasoncameron.dev/get/isilti-harita-v1/';
+const get=k=>fetch(G+k).then(r=>r.ok?r.json():{value:0}).then(j=>j.value||0).catch(()=>0);
+const MODELS=[['ceviz','Ceviz'],['dogal','Doğal ahşap tonları'],['kirmizi-mix','Kırmızı mix'],['mavi-sari-bordo','Mavi-sarı-bordo'],['koyu-mix','Koyu mix'],['koyu-mix-saatli','Koyu mix + saatli']];
+const LEDS=['Kapalı','Sıcak beyaz','Mavi','Yeşil','Mor','Buz beyazı'];
+const fmt=n=>n.toLocaleString('tr-TR');
+function bars(el,rows){const m=Math.max(1,...rows.map(r=>r[1]));document.getElementById(el).innerHTML=rows.sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="bar"><span>${n}</span><i style="width:${v/m*100}%"></i><em>${fmt(v)}</em></div>`).join('')}
+async function load(){
+  const T=[['tekil','Tekil ziyaretçi'],['sayfa-ana','Ana sayfa açılışı'],['foto-yukledi','Duvar fotoğrafı yükleyen'],['kaydetti','Görüntüyü kaydeden'],['sayfa-ar','Kamera (AR) sayfası açılışı'],['ar-acildi','Kamerada AR açılan'],['ar-hata','AR açılamayan']];
+  const arv=await Promise.all(MODELS.map(([id])=>get('ar-acildi-'+id)));
+  const tv=await Promise.all(T.map(([k])=>k==='ar-acildi'?Promise.resolve(arv.reduce((a,b)=>a+b,0)):get(k)));
+  document.getElementById('tiles').innerHTML=T.map(([k,n],i)=>`<div class="tile"><b>${fmt(tv[i])}</b><span>${n}</span></div>`).join('');
+  const ds=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()-i*864e5);ds.push(d)}
+  const key=d=>d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  const dv=await Promise.all(ds.map(d=>get('gun-'+key(d))));const m=Math.max(1,...dv);
+  document.getElementById('days').innerHTML=ds.map((d,i)=>`<div><b>${dv[i]||''}</b><i style="height:${dv[i]/m*100}%"></i>${d.getDate()}.${d.getMonth()+1}</div>`).join('');
+  const K=[['kaynak-instagram','Instagram'],['kaynak-facebook','Facebook'],['kaynak-diger','Başka site / Google'],['kaynak-dogrudan','Doğrudan link']];
+  bars('kaynak',await Promise.all(K.map(async([k,n])=>[n,await get(k)])));
+  const C=[['cihaz-android','Android telefon'],['cihaz-iphone','iPhone / iPad'],['cihaz-bilgisayar','Bilgisayar']];
+  bars('cihaz',await Promise.all(C.map(async([k,n])=>[n,await get(k)])));
+  bars('model',await Promise.all(MODELS.map(async([id,n])=>[n,await get('model-'+id)])));
+  bars('led',await Promise.all(LEDS.map(async(n,i)=>[n,await get('led-'+i)])));
+  document.getElementById('upd').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+}
+document.getElementById('yenile').onclick=load;load();
+</script>
+</body>
+</html>

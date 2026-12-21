@@ -26,8 +26,20 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 ol{color:var(--mute);padding-left:20px}
 a{color:var(--gold2)}
 </style>
-<script data-goatcounter="https://isiltiharita.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<script>function olay(p,t){try{window.goatcounter&&goatcounter.count&&goatcounter.count({path:p,title:t||p,event:true})}catch(e){}}</script>
+<script>
+var IST='https://abacus.jasoncameron.dev/hit/isilti-harita-v1/';
+function say(k){try{fetch(IST+k,{mode:'cors',keepalive:true}).catch(function(){})}catch(e){}}
+function olay(p){say(p)}
+(function(){var d=new Date(),g=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+var sayfa=location.pathname.indexOf('ar.html')>-1?'ar':'ana';
+say('sayfa-'+sayfa);say('gun-'+g);
+try{if(!localStorage.getItem('isilti-z')){localStorage.setItem('isilti-z','1');say('tekil');say('tekil-gun-'+g)}}catch(e){}
+if(/Instagram/i.test(navigator.userAgent)||/instagram/i.test(document.referrer))say('kaynak-instagram');
+else if(/FBAN|FBAV/i.test(navigator.userAgent)||/facebook/i.test(document.referrer))say('kaynak-facebook');
+else if(document.referrer&&document.referrer.indexOf(location.host)<0)say('kaynak-diger');
+else say('kaynak-dogrudan');
+say(/iPhone|iPad/i.test(navigator.userAgent)?'cihaz-iphone':/Android/i.test(navigator.userAgent)?'cihaz-android':'cihaz-bilgisayar');})();
+</script>
 </head>
 <body>
 <div id="igb" style="display:none;background:#e0b04f;color:#22180e;padding:10px 16px;font-weight:500;text-align:center">Kamera için sağ üstteki ••• menüsünden "Tarayıcıda aç"ı seç (Instagram içinde AR çalışmayabilir).</div>
@@ -67,7 +79,7 @@ function load(){mv.setAttribute('ios-src',`models/${S.m}-${S.s}.usdz`);mv.src=`m
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){S.m=b.dataset.m;load()}else if(b.dataset.s){S.s=+b.dataset.s;load()}});
 const noar=()=>{const n=document.getElementById('noar');n.style.display='block';n.scrollIntoView({behavior:'smooth',block:'center'})};
 mv.addEventListener('load',()=>{if(!mv.canActivateAR&&matchMedia('(pointer:coarse)').matches)noar()});
-mv.addEventListener('ar-status',e=>{if(e.detail.status==='session-started')olay('ar-acildi-'+S.m,'AR kamerada açıldı: '+S.m);if(e.detail.status==='failed'){noar();olay('ar-hata','AR açılamadı')}});
+mv.addEventListener('ar-status',e=>{if(e.detail.status==='session-started')olay('ar-acildi-'+S.m);if(e.detail.status==='failed'){noar();olay('ar-hata')}});
 if(location.hash.includes('no-ar-fallback'))setTimeout(noar,500);
 ui();
 if(!matchMedia('(pointer:coarse)').matches)document.getElementById('desk').style.display='flex';
